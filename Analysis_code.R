@@ -500,17 +500,41 @@ summary(c2.model.diepgen)
 
 #Linear Regression: Expectation and outcomes:
 
+#Itch
+
+#1) Build model
 itch <- lm(Itch_Improvement_10 ~ Expectation, data.wide[data.wide$Filter_no_itch==0,])
 summary(itch)
 
+#2) Check assumptions
+#Plot the residuals
+plot(itch)
+
+
+#Wheal
+
+#1) Build model
 wheal <- lm(Wheal_Improvement_10 ~ Expectation + Group, data.wide[data.wide$Filter_no_wheal==0,])
 summary(wheal)
 
+#2) Check assumptions
+#Plot the residuals
+plot(wheal)
 
-outlier_thresh <- mean(data.wide$Wheal_Improvement_10,na.rm=TRUE)-sd(data.wide$Wheal_Improvement_10,na.rm=TRUE)*4
-wheal.wo_outlier <- lm(Wheal_Improvement_10 ~ Expectation + Group, 
-                       data.wide[data.wide$Filter_no_wheal==0 & data.wide$Wheal_Improvement_10>outlier_thresh,])
-summary(wheal.wo_outlier)
+#3) Sensitivity analyses
+cook <- cooks.distance(wheal) #determine cook's distance to identify outliers
+thresh.cook <- cook >0.15 
+cook[thresh.cook] #which subjects are above the threshold? --> it's 52 and 62
+
+subdata1 <- subset(data.wide, !(X %in% c(52)))
+wheal.wo_outlier1 <- lm(Wheal_Improvement_10 ~ Expectation + Group, 
+                        subdata1[subdata1$Filter_no_wheal==0,])
+summary(wheal.wo_outlier1)
+
+subdata2 <- subset(data.wide, !(X %in% c(52,62)))
+wheal.wo_outlier2 <- lm(Wheal_Improvement_10 ~ Expectation + Group, 
+                        subdata2[subdata2$Filter_no_wheal==0,])
+summary(wheal.wo_outlier2)
 
 
 
@@ -522,10 +546,13 @@ data.hreg <- data.wide[complete.cases(data.wide[c('Itch_AUC_5','Itch_Improvement
 #Base model including only group
 model1 <- lm(Expectation ~ Group,data.hreg)
 summary(model1)
+#check  assumptions:
+plot(model1)
 
 #Model with prior experience regarding itch
 model2 <- lm(Expectation ~ Group+Itch_Improvement_5+Itch_AUC_5,data.hreg)
 summary(model2)
+plot(model2)
 
 anova(model1,model2)
 # --> Significant improvement, we keep model 2
@@ -533,6 +560,7 @@ anova(model1,model2)
 #model with prior experience regarding wheal
 model3 <- lm(Expectation ~ Group+Itch_Improvement_5+Itch_AUC_5+Wheal_Improvement_5+Wheal_mean_5,data.hreg)
 summary(model3)
+plot(model3)
 
 anova(model2,model3)
 # --> no significant improvement
@@ -540,6 +568,7 @@ anova(model2,model3)
 #Model including demographic info
 model4 <- lm(Expectation ~ Group+Itch_Improvement_5+Itch_AUC_5+Gender+Age+DiepgenScore,data.hreg)
 summary(model4)
+plot(model4)
 
 anova(model2,model4)
 # --> no significant improvement
